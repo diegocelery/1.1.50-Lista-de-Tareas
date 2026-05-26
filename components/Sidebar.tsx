@@ -1,12 +1,13 @@
 'use client';
 
-type FilterType = 'all' | 'pending' | 'completed';
+type FilterType = 'all' | 'pending' | 'completed' | 'overdue';
 
 interface SidebarProps {
   activeFilter: FilterType;
   onFilterChange: (filter: FilterType) => void;
   pendingCount: number;
   completedCount: number;
+  overdueCount: number;
 }
 
 export default function Sidebar({
@@ -14,10 +15,12 @@ export default function Sidebar({
   onFilterChange,
   pendingCount,
   completedCount,
+  overdueCount,
 }: SidebarProps) {
-  const filters: { type: FilterType; label: string; count: number }[] = [
+  const filters: { type: FilterType; label: string; count: number; color?: string }[] = [
     { type: 'all', label: 'Todas', count: pendingCount + completedCount },
     { type: 'pending', label: 'Pendientes', count: pendingCount },
+    { type: 'overdue', label: 'Vencidas', count: overdueCount, color: 'text-red-600' },
     { type: 'completed', label: 'Completadas', count: completedCount },
   ];
 
@@ -32,12 +35,16 @@ export default function Sidebar({
             onClick={() => onFilterChange(filter.type)}
             className={`w-full text-left px-4 py-3 rounded-md flex justify-between items-center transition-colors ${
               activeFilter === filter.type
-                ? 'bg-blue-500 text-white'
-                : 'hover:bg-gray-200 text-gray-700'
+                ? filter.color === 'text-red-600'
+                  ? 'bg-red-500 text-white'
+                  : 'bg-blue-500 text-white'
+                : `hover:bg-gray-200 text-gray-700 ${filter.color || ''}`
             }`}
           >
             <span>{filter.label}</span>
-            <span className="text-sm font-medium">{filter.count}</span>
+            <span className={`text-sm font-medium ${activeFilter === filter.type ? '' : filter.color || ''}`}>
+              {filter.count}
+            </span>
           </button>
         ))}
       </div>

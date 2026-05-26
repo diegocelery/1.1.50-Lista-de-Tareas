@@ -1,9 +1,27 @@
 'use client';
 
+const formatDueDate = (dateString: string) => {
+  const date = new Date(dateString);
+  return new Date(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()).toLocaleDateString('es-ES', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  });
+};
+
+const isOverdue = (dateString: string, completed: boolean) => {
+  if (completed) return false;
+  const dueDate = new Date(dateString);
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  return dueDate < today;
+};
+
 interface Task {
   _id: string;
   title: string;
   description?: string;
+  dueDate?: string;
   completed: boolean;
   createdAt: string;
 }
@@ -12,6 +30,7 @@ interface TaskListProps {
   tasks: Task[];
   onToggleComplete: (id: string, completed: boolean) => Promise<void>;
   onDelete: (id: string) => Promise<void>;
+  onEdit: (task: Task) => void;
   isLoading?: boolean;
 }
 
@@ -19,6 +38,7 @@ export default function TaskList({
   tasks,
   onToggleComplete,
   onDelete,
+  onEdit,
   isLoading,
 }: TaskListProps) {
   if (tasks.length === 0) {
@@ -63,6 +83,17 @@ export default function TaskList({
                 {task.description}
               </p>
             )}
+            {task.dueDate && (
+              <p className={`text-sm font-medium mt-2 ${
+                task.completed
+                  ? 'text-gray-400'
+                  : isOverdue(task.dueDate, task.completed)
+                  ? 'text-red-600'
+                  : 'text-blue-600'
+              }`}>
+                📅 Vencimiento: {formatDueDate(task.dueDate)}
+              </p>
+            )}
             <p className="text-xs text-gray-400 mt-1">
               {new Date(task.createdAt).toLocaleDateString('es-ES', {
                 day: 'numeric',
@@ -74,13 +105,22 @@ export default function TaskList({
             </p>
           </div>
 
-          <button
-            onClick={() => onDelete(task._id)}
-            disabled={isLoading}
-            className="px-3 py-1 bg-red-100 text-red-600 rounded hover:bg-red-200 disabled:bg-gray-200 disabled:text-gray-400 text-sm"
-          >
-            Eliminar
-          </button>
+          <div className="flex gap-2">
+            <button
+              onClick={() => onEdit(task)}
+              disabled={isLoading}
+              className="px-3 py-1 bg-blue-100 text-blue-600 rounded hover:bg-blue-200 disabled:bg-gray-200 disabled:text-gray-400 text-sm"
+            >
+              Editar
+            </button>
+            <button
+              onClick={() => onDelete(task._id)}
+              disabled={isLoading}
+              className="px-3 py-1 bg-red-100 text-red-600 rounded hover:bg-red-200 disabled:bg-gray-200 disabled:text-gray-400 text-sm"
+            >
+              Eliminar
+            </button>
+          </div>
         </div>
       ))}
     </div>

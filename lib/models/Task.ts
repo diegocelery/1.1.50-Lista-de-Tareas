@@ -4,6 +4,7 @@ interface ITask {
   _id?: string;
   title: string;
   description?: string;
+  dueDate?: Date;
   completed: boolean;
   createdAt: Date;
   updatedAt: Date;
@@ -19,6 +20,9 @@ const taskSchema = new mongoose.Schema<ITask>(
     description: {
       type: String,
       trim: true,
+    },
+    dueDate: {
+      type: Date,
     },
     completed: {
       type: Boolean,

@@ -24,6 +24,7 @@ export async function POST(request: NextRequest) {
     const task = new Task({
       title: data.title,
       description: data.description || '',
+      dueDate: data.dueDate || undefined,
       completed: false,
     });
 

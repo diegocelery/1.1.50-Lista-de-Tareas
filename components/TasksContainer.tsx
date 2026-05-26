@@ -10,17 +10,19 @@ interface Task {
   _id: string;
   title: string;
   description?: string;
+  dueDate?: string;
   completed: boolean;
   createdAt: string;
 }
 
-type FilterType = 'all' | 'pending' | 'completed';
+type FilterType = 'all' | 'pending' | 'completed' | 'overdue';
 
 export default function TasksContainer() {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [filter, setFilter] = useState<FilterType>('all');
   const [isLoading, setIsLoading] = useState(false);
   const [isInitialLoad, setIsInitialLoad] = useState(true);
+  const [taskToEdit, setTaskToEdit] = useState<Task | null>(null);
 
   useEffect(() => {
     fetchTasks();
@@ -40,18 +42,36 @@ export default function TasksContainer() {
     }
   };
 
-  const addTask = async (title: string, description: string) => {
+  const addTask = async (title: string, description: string, dueDate?: string) => {
     try {
       setIsLoading(true);
-      const response = await fetch('/api/tasks', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ title, description }),
-      });
 
-      if (response.ok) {
-        const newTask = await response.json();
-        setTasks([newTask, ...tasks]);
+      const payload: any = { title, description };
+      if (dueDate) payload.dueDate = dueDate;
+
+      if (taskToEdit) {
+        const response = await fetch(`/api/tasks/${taskToEdit._id}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+
+        if (response.ok) {
+          const updatedTask = await response.json();
+          setTasks(tasks.map((t) => (t._id === taskToEdit._id ? updatedTask : t)));
+          setTaskToEdit(null);
+        }
+      } else {
+        const response = await fetch('/api/tasks', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+
+        if (response.ok) {
+          const newTask = await response.json();
+          setTasks([newTask, ...tasks]);
+        }
       }
     } catch (error) {
       console.error('Error adding task:', error);
@@ -89,12 +109,21 @@ export default function TasksContainer() {
 
       if (response.ok) {
         setTasks(tasks.filter((t) => t._id !== id));
+        if (taskToEdit?._id === id) setTaskToEdit(null);
       }
     } catch (error) {
       console.error('Error deleting task:', error);
     } finally {
       setIsLoading(false);
     }
+  };
+
+  const editTask = (task: Task) => {
+    setTaskToEdit(task);
+  };
+
+  const cancelEdit = () => {
+    setTaskToEdit(null);
   };
 
   const clearCompleted = async () => {
@@ -114,14 +143,24 @@ export default function TasksContainer() {
     }
   };
 
+  const isOverdue = (task: Task) => {
+    if (task.completed || !task.dueDate) return false;
+    const dueDate = new Date(task.dueDate);
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    return dueDate < today;
+  };
+
   const filteredTasks = tasks.filter((task) => {
     if (filter === 'pending') return !task.completed;
     if (filter === 'completed') return task.completed;
+    if (filter === 'overdue') return isOverdue(task);
     return true;
   });
 
   const pendingCount = tasks.filter((t) => !t.completed).length;
   const completedCount = tasks.filter((t) => t.completed).length;
+  const overdueCount = tasks.filter((t) => isOverdue(t)).length;
 
   if (isInitialLoad) {
     return (
@@ -151,15 +190,22 @@ export default function TasksContainer() {
           onFilterChange={setFilter}
           pendingCount={pendingCount}
           completedCount={completedCount}
+          overdueCount={overdueCount}
         />
 
         <main className="flex-1 overflow-auto p-6">
           <div className="max-w-4xl mx-auto">
-            <TaskForm onSubmit={addTask} isLoading={isLoading} />
+            <TaskForm
+              onSubmit={addTask}
+              isLoading={isLoading}
+              taskToEdit={taskToEdit}
+              onCancel={cancelEdit}
+            />
             <TaskList
               tasks={filteredTasks}
               onToggleComplete={toggleComplete}
               onDelete={deleteTask}
+              onEdit={editTask}
               isLoading={isLoading}
             />
           </div>
